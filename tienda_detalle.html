@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detalle Tienda - Portal de Tickets</title>
+
+    <!-- CSS del template -->
+    <link href="vendors/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="vendors/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+    <link href="vendors/nprogress/nprogress.css" rel="stylesheet">
+    <link href="vendors/iCheck/skins/flat/green.css" rel="stylesheet">
+    <link href="vendors/select2/dist/css/select2.min.css" rel="stylesheet">
+    <link href="vendors/bootstrap-progressbar/css/bootstrap-progressbar-3.3.4.min.css" rel="stylesheet">
+    <link href="vendors/datatables.net-bs/css/dataTables.bootstrap.min.css" rel="stylesheet">
+    <link href="build/css/custom.min.css" rel="stylesheet">
+    
+    <style>
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        .status-completo {
+            background-color: #28a745; /* Verde */
+        }
+        .status-parcial {
+            background-color: #ffc107; /* Amarillo/Naranja */
+        }
+        .status-sin-registro {
+            background-color: #6c757d; /* Gris */
+        }
+        .estado-texto {
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        .estado-completo {
+            color: #28a745;
+        }
+        .estado-parcial {
+            color: #ffc107;
+        }
+        .estado-sin-registro {
+            color: #6c757d;
+        }
+        .btn-estado {
+            position: relative;
+            white-space: nowrap;
+            font-size: 0.85rem;
+            padding: 6px 10px;
+        }
+        .badge-estado {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 10px;
+            padding: 2px 4px;
+        }
+        
+        /* CABECERA MEJORADA DE TIENDA - RESPONSIVA */
+        .tienda-header-improved {
+            background: linear-gradient(100deg, rgba(0, 154, 64, 0.8) 0%, rgb(255, 255, 255));
+            color: rgb(91, 91, 91);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgb(181, 180, 180);
+            border-left: 4px solid rgba(0, 154, 64, 1);
+            margin-bottom: 20px;
+            width: 100%;
+            min-width: 220%;
+            overflow: hidden;
+        }
+
+        .tienda-header-compact {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 15px;
+        }
+
+        .tienda-main-info-compact {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .tienda-logo-container-compact {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            flex-shrink: 0;
+        }
+
+        .tienda-logo-compact {
+            width: 35px;
+            height: 35px;
+            object-fit: contain;
+            filter: brightness(1) invert(0);
+        }
+
+        .tienda-info-compact {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .tienda-name-compact {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0 0 3px 0;
+            color: rgb(95, 95, 95);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tienda-subtitle-compact {
+            font-size: 13px;
+            opacity: 0.8;
+            margin: 0;
+            font-weight: 300;
+        }
+
+        .tienda-stats-compact {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-shrink: 0;
+        }
+
+        .tienda-stat-item-compact {
+            text-align: center;
+            min-width: 70px;
+        }
+
+        .tienda-stat-number-compact {
+            display: block;
+            font-size: 18px;
+            font-weight: 700;
+            color: rgb(95, 95, 95);
+            line-height: 1;
+        }
+
+        .tienda-stat-label-compact {
+            font-size: 10px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+        }
+
+        /* Estilos para el menú de clientes y tiendas */
+        .menu-client-item, .menu-tienda-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            width: 100%;
+        }
+        .menu-client-item img, .menu-tienda-item img {
+            width: 40px;
+            height: 20px;
+            margin-right: 10px;
+            object-fit: contain;
+        }
+        .menu-client-item span, .menu-tienda-item span {
+            flex: 1;
+        }
+        .menu-tienda-item {
+            padding-left: 20px;
+        }
+
+        /* MEJORAS RESPONSIVAS PARA TABLA */
+        .table-responsive-custom {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .table-mobile-view {
+            width: 100%;
+            min-width: 600px; /* Ancho mínimo para mantener legibilidad */
+        }
+        
+        /* Estilos para vista móvil de la tabla */
+        @media (max-width: 768px) {
+            .table-mobile-view td:nth-child(1),
+            .table-mobile-view th:nth-child(1) {
+                min-width: 120px;
+            }
+            
+            .table-mobile-view td:nth-child(9),
+            .table-mobile-view th:nth-child(9) {
+                min-width: 150px;
+            }
+            
+            .btn-estado {
+                font-size: 0.75rem;
+                padding: 4px 8px;
+            }
+        }
+
+        /* MEJORAS RESPONSIVAS PARA CABECERA */
+        @media (max-width: 768px) {
+            .tienda-header-improved {
+                padding: 12px 15px;
+            }
+            
+            .tienda-header-compact {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            
+            .tienda-stats-compact {
+                width: 100%;
+                justify-content: space-between;
+                gap: 10px;
+            }
+            
+            .tienda-stat-item-compact {
+                min-width: auto;
+                flex: 1;
+            }
+            
+            .tienda-logo-container-compact {
+                width: 45px;
+                height: 45px;
+                margin-right: 12px;
+            }
+            
+            .tienda-logo-compact {
+                width: 30px;
+                height: 30px;
+            }
+            
+            .tienda-name-compact {
+                font-size: 18px;
+            }
+            
+            .tienda-stat-number-compact {
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .tienda-header-improved {
+                padding: 10px 12px;
+            }
+            
+            .tienda-main-info-compact {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .tienda-logo-container-compact {
+                margin-right: 0;
+                align-self: flex-start;
+            }
+            
+            .tienda-stats-compact {
+                flex-wrap: wrap;
+            }
+            
+            .tienda-stat-item-compact {
+                flex-basis: calc(50% - 5px);
+                margin-bottom: 5px;
+            }
+            
+            .tienda-name-compact {
+                font-size: 16px;
+            }
+            
+            .tienda-stat-number-compact {
+                font-size: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .tienda-stats-compact {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            
+            .tienda-stat-item-compact {
+                text-align: left;
+                width: 100%;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            
+            .tienda-stat-number-compact {
+                font-size: 14px;
+            }
+            
+            .tienda-stat-label-compact {
+                font-size: 9px;
+            }
+        }
+
+        /* MEJORAS PARA LA LEYENDA */
+        @media (max-width: 768px) {
+            .alert-light {
+                padding: 10px 15px;
+            }
+            
+            .alert-light span {
+                display: block;
+                margin: 5px 0;
+            }
+        }
+
+        /* MEJORAS PARA EL SIDEBAR EN MÓVIL */
+        @media (max-width: 768px) {
+            .left_col {
+                width: 230px;
+            }
+            
+            .nav.side-menu > li > a {
+                padding: 12px 15px;
+                font-size: 14px;
+            }
+            
+            .nav.child_menu li a {
+                padding: 10px 15px 10px 35px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+
+<body class="nav-md">
+    <div class="container body">
+        <div class="main_container">
+            <!-- SIDEBAR MODIFICADO -->
+            <div class="col-md-3 left_col">
+                <div class="left_col scroll-view">
+                    <div class="navbar nav_title" style="border: 0;">
+                        <a href="nueva_pagina.html" class="site_title">
+                            <img src="img/logo.png" alt="RANSA Logo" style="height: 40px;">
+                        </a>
+                    </div>
+                    <div class="clearfix"></div>
+
+                    <div class="profile clearfix">
+                        <div class="profile_info">
+                            <span>Bienvenido,</span>
+                            <h2>User</h2>
+                        </div>
+                    </div>
+
+                    <br />
+
+                    <!-- MENU DINÁMICO -->
+                    <div id="sidebar-menu" class="main_menu_side hidden-print main_menu">
+                        <div class="menu_section">
+                            <ul class="nav side-menu">
+                                <!-- MENU DE CLIENTES -->
+                                <li>
+                                    <a><i class="fa fa-users"></i> Clientes <span class="fa fa-chevron-down"></span></a>
+                                    <ul class="nav child_menu" id="menuClientes">
+                                        <!-- Los clientes se cargarán dinámicamente aquí -->
+                                    </ul>
+                                </li>
+                                
+                                <!-- MENU DE TIENDAS -->
+                                <li>
+                                    <a><i class="fa fa-shopping-cart"></i> Tiendas <span class="fa fa-chevron-down"></span></a>
+                                    <ul class="nav child_menu" id="menuTiendas">
+                                        <!-- Las tiendas se cargarán dinámicamente aquí -->
+                                    </ul>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- FOOTER SIDEBAR -->
+                    <div class="sidebar-footer hidden-small">
+                        <a title="Configuración"><span class="glyphicon glyphicon-cog"></span></a>
+                        <a title="Pantalla Completa"><span class="glyphicon glyphicon-fullscreen"></span></a>
+                        <a title="Recargar"><span class="glyphicon glyphicon-refresh"></span></a>
+                        <a title="Salir" href="login.html"><span class="glyphicon glyphicon-off"></span></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NAVBAR SUPERIOR -->
+            <div class="top_nav">
+                <div class="nav_menu">
+                    <div class="nav toggle">
+                        <a id="menu_toggle"><i class="fa fa-bars"></i></a>
+                    </div>
+                    <nav class="nav navbar-nav">
+                        <ul class=" navbar-right">
+                            <li class="nav-item dropdown open">
+                                <a href="javascript:;" class="user-profile dropdown-toggle" data-toggle="dropdown">
+                                    <img src="images/user.png" alt="">User
+                                </a>
+                                <div class="dropdown-menu dropdown-usermenu pull-right">
+                                    <a class="dropdown-item" href="javascript:;" data-toggle="modal"
+                                        data-target="#changePasswordModal">Cambiar Contraseña</a>
+                                    <a class="dropdown-item" href="login.html"><i class="fa fa-sign-out pull-right"></i>
+                                        Salir</a>
+                                </div>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- CONTENIDO PRINCIPAL -->
+            <div class="right_col" role="main">
+                <div class="page-title">
+                    <div class="title_left">
+                        <!-- CABECERA MEJORADA DE TIENDA - AHORA RESPONSIVA -->
+                        <div id="tiendaHeader" class="tienda-header-improved">
+                            <div class="tienda-header-compact">
+                                <div class="tienda-main-info-compact">
+                                    <div class="tienda-logo-container-compact">
+                                        <img id="tiendaLogo" src="img/3b-logo.png" alt="Logo Tienda" class="tienda-logo-compact">
+                                    </div>
+                                    <div class="tienda-info-compact">
+                                        <h1 class="tienda-name-compact" id="tiendaNombre">Cargando...</h1>
+                                        <p class="tienda-subtitle-compact">Detalle de Órdenes</p>
+                                    </div>
+                                </div>
+                                <div class="tienda-stats-compact">
+                                    <div class="tienda-stat-item-compact">
+                                        <span class="tienda-stat-number-compact" id="totalOrdenes">0</span>
+                                        <span class="tienda-stat-label-compact">Total Órdenes</span>
+                                    </div>
+                                    <div class="tienda-stat-item-compact">
+                                        <span class="tienda-stat-number-compact" id="tiendaUbicacion">-</span>
+                                        <span class="tienda-stat-label-compact">Ubicación</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="clearfix"></div>
+
+                <!-- Leyenda de estados -->
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="alert alert-light">
+                            <strong>Leyenda de Estados:</strong>
+                            <span class="ml-3"><span class="status-indicator status-completo"></span> Completo - Todos los pallets registrados</span>
+                            <span class="ml-3"><span class="status-indicator status-parcial"></span> Parcial - Algunos pallets registrados</span>
+                            <span class="ml-3"><span class="status-indicator status-sin-registro"></span> Sin registro - No hay pallets registrados</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="x_panel">
+                            <div class="x_title">
+                                <h2>Órdenes de la Tienda</h2>
+                                <div class="clearfix"></div>
+                            </div>
+                            <div class="x_content">
+                                <!-- CONTENEDOR RESPONSIVO PARA LA TABLA -->
+                                <div class="table-responsive-custom">
+                                    <table id="tablaTienda" class="table table-striped table-bordered table-mobile-view">
+                                        <thead>
+                                            <tr>
+                                                <th>Estado</th>
+                                                <th>Tienda</th>
+                                                <th>Orden Externa</th>
+                                                <th>Nro Orden</th>
+                                                <th>Descripción</th>
+                                                <th>Cliente</th>
+                                                <th>Fecha de Pedido</th>
+                                                <th>Nro Pallets</th>
+                                                <th>Acción</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <!-- Se llenará dinámicamente -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FOOTER -->
+            <footer>
+                <div class="pull-right">
+                    Copyright © 2025 - Detalle Tienda.
+                </div>
+                <div class="clearfix"></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="vendors/jquery/dist/jquery.min.js"></script>
+    <script src="vendors/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="vendors/fastclick/lib/fastclick.js"></script>
+    <script src="vendors/nprogress/nprogress.js"></script>
+    <script src="vendors/datatables.net/js/jquery.dataTables.min.js"></script>
+    <script src="vendors/datatables.net-bs/js/dataTables.bootstrap.min.js"></script>
+    <script src="build/js/custom.min.js"></script>
+
+    <script>
+        // Array de clientes - misma información que nueva_pagina.html
+        const clientes = [
+            {
+                codigo: '3B',
+                nombre: 'Tiendas 3B',
+                logo: 'img/3b-logo.png',
+                ubicacion: 'Santa Cruz',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'HIPER',
+                nombre: 'Hipermaxi',
+                logo: 'img/hiper.png',
+                ubicacion: 'Centro',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'NESTLE',
+                nombre: 'Nestlé',
+                logo: 'img/twitter.png',
+                ubicacion: 'Sur',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'EMPRESA4',
+                nombre: 'Empresa 4',
+                logo: 'img/store.png',
+                ubicacion: 'Provincia',
+                pagina: 'reporte1.html'
+            }
+        ];
+
+        // Función para obtener el cliente seleccionado
+        function obtenerClienteSeleccionado() {
+            const clienteGuardado = localStorage.getItem('clienteSeleccionado');
+            if (clienteGuardado) {
+                return JSON.parse(clienteGuardado);
+            }
+            return null;
+        }
+
+        // Función para obtener la tienda seleccionada
+        function obtenerTiendaSeleccionada() {
+            const tiendaGuardada = localStorage.getItem('tiendaSeleccionada');
+            if (tiendaGuardada) {
+                return JSON.parse(tiendaGuardada);
+            }
+            return null;
+        }
+
+        // Función para cargar el menú de clientes
+        function cargarMenuClientes() {
+            const menuClientes = document.getElementById('menuClientes');
+            menuClientes.innerHTML = '';
+
+            clientes.forEach(cliente => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <a href="#" class="menu-client-item" onclick="seleccionarClienteDesdeMenu('${cliente.codigo}', '${cliente.nombre}', '${cliente.logo}', '${cliente.ubicacion}')">
+                        <img src="${cliente.logo}" alt="${cliente.nombre}">
+                        <span>${cliente.nombre}</span>
+                    </a>
+                `;
+                menuClientes.appendChild(li);
+            });
+        }
+
+        // Función para cargar el menú de tiendas
+        function cargarMenuTiendas() {
+            const menuTiendas = document.getElementById('menuTiendas');
+            menuTiendas.innerHTML = '';
+
+            const cliente = obtenerClienteSeleccionado();
+            if (!cliente) {
+                const li = document.createElement('li');
+                li.innerHTML = `<a href="#" class="menu-tienda-item"><span>Selecciona un cliente</span></a>`;
+                menuTiendas.appendChild(li);
+                return;
+            }
+
+            // Cargar tiendas para el cliente actual
+            const url = 'api/get_tiendas.php?cliente=' + encodeURIComponent(cliente.codigo);
+
+            fetch(url)
+                .then(response => response.json())
+                .then(tiendas => {
+                    menuTiendas.innerHTML = '';
+
+                    if (tiendas && tiendas.length > 0) {
+                        tiendas.forEach(tienda => {
+                            const li = document.createElement('li');
+                            li.innerHTML = `
+                                <a href="#" class="menu-tienda-item" onclick="seleccionarTiendaDesdeMenu(${JSON.stringify(tienda).replace(/"/g, '&quot;')})">
+                                    <img src="img/3b-logo.png" alt="Tienda ${tienda.numero}">
+                                    <span>Tienda ${tienda.numero}</span>
+                                </a>
+                            `;
+                            menuTiendas.appendChild(li);
+                        });
+                    } else {
+                        const li = document.createElement('li');
+                        li.innerHTML = `<a href="#" class="menu-tienda-item"><span>No hay tiendas</span></a>`;
+                        menuTiendas.appendChild(li);
+                    }
+                })
+                .catch(err => {
+                    console.error('Error cargando tiendas para menú:', err);
+                    const li = document.createElement('li');
+                    li.innerHTML = `<a href="#" class="menu-tienda-item"><span>Error cargando tiendas</span></a>`;
+                    menuTiendas.appendChild(li);
+                });
+        }
+
+        // Función para seleccionar cliente desde el menú
+        function seleccionarClienteDesdeMenu(codigo, nombre, logo, ubicacion) {
+            const clienteActual = obtenerClienteSeleccionado();
+            
+            // Si es el mismo cliente, no hacer nada
+            if (clienteActual && clienteActual.codigo === codigo) {
+                return;
+            }
+            
+            // Guardar el nuevo cliente seleccionado
+            const nuevoCliente = {
+                codigo: codigo,
+                nombre: nombre,
+                logo: logo,
+                ubicacion: ubicacion,
+                timestamp: new Date().toISOString()
+            };
+            
+            localStorage.setItem('clienteSeleccionado', JSON.stringify(nuevoCliente));
+            
+            // Recargar el menú de tiendas para el nuevo cliente
+            cargarMenuTiendas();
+            
+            // Redirigir a reporte1.html para mostrar las tiendas del nuevo cliente
+            window.location.href = "reporte1.html";
+        }
+
+        // Función para seleccionar tienda desde el menú
+        function seleccionarTiendaDesdeMenu(tiendaInfo) {
+            const cliente = obtenerClienteSeleccionado();
+            
+            if (!cliente) {
+                alert('Primero selecciona un cliente');
+                return;
+            }
+
+            // Guardar información completa de la tienda en localStorage
+            const tiendaSeleccionada = {
+                numero: tiendaInfo.numero,
+                prefix: tiendaInfo.prefix,
+                storerkey: tiendaInfo.storerkey,
+                cliente: cliente
+            };
+            
+            localStorage.setItem('tiendaSeleccionada', JSON.stringify(tiendaSeleccionada));
+            
+            // Redirigir a la página de detalle de la nueva tienda
+            window.location.href = "tienda_detalle.html?tienda=" + encodeURIComponent(tiendaInfo.numero) + 
+                                  "&cliente=" + encodeURIComponent(cliente.codigo);
+        }
+
+        // Función para actualizar la cabecera de la tienda
+        function actualizarCabeceraTienda(tiendaNum, cliente, totalOrdenes) {
+            const tiendaSeleccionada = obtenerTiendaSeleccionada();
+            
+            // Actualizar nombre de la tienda
+            document.getElementById('tiendaNombre').textContent = `Tienda ${tiendaNum}`;
+            
+            // Actualizar logo del cliente
+            if (cliente && cliente.logo) {
+                document.getElementById('tiendaLogo').src = cliente.logo;
+            }
+            
+            // Actualizar estadísticas
+            document.getElementById('totalOrdenes').textContent = totalOrdenes;
+            
+            // Actualizar ubicación
+            if (cliente && cliente.ubicacion) {
+                document.getElementById('tiendaUbicacion').textContent = cliente.ubicacion;
+            } else if (tiendaSeleccionada && tiendaSeleccionada.cliente) {
+                document.getElementById('tiendaUbicacion').textContent = tiendaSeleccionada.cliente.ubicacion;
+            }
+        }
+
+        // Función para obtener el texto del estado
+        function obtenerTextoEstado(estado, datos) {
+            const totalRegistrado = datos?.totalRegistrado || 0;
+            const totalPallet = datos?.totalPallet || 0;
+            
+            switch(estado) {
+                case 'completo':
+                    return `<span class="estado-texto estado-completo">
+                                <span class="status-indicator status-completo"></span>
+                                COMPLETO (${totalRegistrado}/${totalPallet})
+                            </span>`;
+                case 'parcial':
+                    return `<span class="estado-texto estado-parcial">
+                                <span class="status-indicator status-parcial"></span>
+                                PARCIAL (${totalRegistrado}/${totalPallet})
+                            </span>`;
+                case 'sin_registro':
+                default:
+                    return `<span class="estado-texto estado-sin-registro">
+                                <span class="status-indicator status-sin-registro"></span>
+                                SIN REGISTRO
+                            </span>`;
+            }
+        }
+
+        // Función para obtener la clase del botón según el estado
+        function obtenerClaseBoton(estado) {
+            switch(estado) {
+                case 'completo':
+                    return 'btn-success';
+                case 'parcial':
+                    return 'btn-warning';
+                case 'sin_registro':
+                default:
+                    return 'btn-secondary';
+            }
+        }
+
+        // Función para verificar el estado de una orden
+        async function verificarEstadoOrden(externorderkey) {
+            try {
+                const response = await fetch('api/verificar_estado_pallets.php?externorderkey=' + encodeURIComponent(externorderkey));
+                const data = await response.json();
+                
+                if (data.error) {
+                    console.error('Error:', data.error);
+                    return { estado: 'sin_registro', datos: {} };
+                }
+                
+                return {
+                    estado: data.estado || 'sin_registro',
+                    datos: {
+                        totalRegistrado: data.totalRegistrado || 0,
+                        totalPallet: data.totalPallet || 0,
+                        palletGOD: data.palletGOD || 0,
+                        palletBAD: data.palletBAD || 0
+                    }
+                };
+            } catch (error) {
+                console.error('Error verificando estado:', error);
+                return { 
+                    estado: 'sin_registro', 
+                    datos: {
+                        totalRegistrado: 0,
+                        totalPallet: 0,
+                        palletGOD: 0,
+                        palletBAD: 0
+                    }
+                };
+            }
+        }
+
+        $(document).ready(function () {
+            // Cargar menús
+            cargarMenuClientes();
+            cargarMenuTiendas();
+
+            // Obtener parámetros de la URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const tiendaNum = urlParams.get('tienda');
+            const clienteParam = urlParams.get('cliente');
+
+            if (!tiendaNum) {
+                console.error('No se especificó tienda');
+                mostrarError('No se especificó tienda');
+                return;
+            }
+
+            // Obtener información del cliente
+            const cliente = obtenerClienteSeleccionado();
+            const tiendaSeleccionada = obtenerTiendaSeleccionada();
+
+            // Inicializar DataTable con configuración responsive
+            const tabla = $('#tablaTienda').DataTable({
+                "language": {
+                    "url": "//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json"
+                },
+                "order": [[1, "asc"]],
+                "pageLength": 25,
+                "responsive": true,
+                "autoWidth": false
+            });
+
+            // Mostrar loading
+            $('#tablaTienda tbody').html(`
+                <tr>
+                    <td colspan="9" class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="sr-only">Cargando...</span>
+                        </div>
+                        <p class="mt-2">Cargando datos de la tienda...</p>
+                    </td>
+                </tr>
+            `);
+
+            // Construir URL para el API
+            let apiUrl = 'api/get_detalle_tienda.php?tienda=' + encodeURIComponent(tiendaNum);
+            if (clienteParam) {
+                apiUrl += '&cliente=' + encodeURIComponent(clienteParam);
+            }
+
+            // Llamar al API para cargar datos
+            fetch(apiUrl)
+                .then(res => {
+                    if (!res.ok) {
+                        throw new Error('Error en la respuesta del servidor: ' + res.status);
+                    }
+                    return res.json();
+                })
+                .then(async (data) => {
+                    console.log('Datos recibidos:', data);
+                    
+                    if (data.error) {
+                        mostrarError('Error del servidor: ' + data.error);
+                        return;
+                    }
+
+                    if (data.length === 0) {
+                        mostrarMensajeSinDatos();
+                        // Actualizar cabecera incluso sin datos
+                        actualizarCabeceraTienda(tiendaNum, cliente, 0);
+                        return;
+                    }
+
+                    // Actualizar cabecera con los datos obtenidos
+                    actualizarCabeceraTienda(tiendaNum, cliente, data.length);
+
+                    // Limpiar tabla
+                    tabla.clear();
+
+                    // Procesar cada orden y verificar su estado
+                    for (const row of data) {
+                        const estadoData = await verificarEstadoOrden(row.externorder);
+                        
+                        const datosEstado = estadoData.datos || {};
+                        const totalRegistrado = datosEstado.totalRegistrado || 0;
+                        
+                        tabla.row.add([
+                            obtenerTextoEstado(estadoData.estado, datosEstado),
+                            row.tienda,
+                            row.externorder,
+                            row.orderkey,
+                            row.descripcion,
+                            row.cliente,
+                            row.fecha_pedido,
+                            row.nro_pallets,
+                            `<a href="registrar_pallets.html?tienda=${row.tienda}&orden=${encodeURIComponent(row.externorder)}&nroorden=${row.orderkey}&descripcion=${encodeURIComponent(row.descripcion)}&cliente=${encodeURIComponent(row.cliente)}&fecha=${encodeURIComponent(row.fecha_original)}&pallets=${row.nro_pallets}">
+                                <button class="btn btn-sm ${obtenerClaseBoton(estadoData.estado)} btn-estado">
+                                    Registrar Pallets
+                                    ${estadoData.estado !== 'sin_registro' ? 
+                                        `<span class="badge badge-light badge-estado">${totalRegistrado}</span>` : 
+                                        ''
+                                    }
+                                </button>
+                            </a>`
+                        ]);
+                    }
+
+                    tabla.draw();
+                })
+                .catch(err => {
+                    console.error('Error cargando detalle tienda:', err);
+                    mostrarError('Error al cargar los datos: ' + err.message);
+                    // Intentar actualizar cabecera incluso con error
+                    actualizarCabeceraTienda(tiendaNum, cliente, 0);
+                });
+        });
+
+        function mostrarError(mensaje) {
+            $('#tablaTienda tbody').html(`
+                <tr>
+                    <td colspan="9" class="text-center text-danger">
+                        <i class="fa fa-exclamation-triangle"></i>
+                        <strong> ${mensaje}</strong>
+                    </td>
+                </tr>
+            `);
+        }
+
+        function mostrarMensajeSinDatos() {
+            $('#tablaTienda tbody').html(`
+                <tr>
+                    <td colspan="9" class="text-center text-info">
+                        <i class="fa fa-info-circle"></i>
+                        <strong> No se encontraron órdenes para esta tienda</strong>
+                    </td>
+                </tr>
+            `);
+        }
+    </script>
+</body>
+</html>

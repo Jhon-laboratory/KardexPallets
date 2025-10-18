@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clientes - Portal de Tickets</title>
+
+    <!-- CSS del template -->
+    <link href="vendors/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="vendors/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+    <link href="vendors/nprogress/nprogress.css" rel="stylesheet">
+    <link href="vendors/iCheck/skins/flat/green.css" rel="stylesheet">
+    <link href="vendors/select2/dist/css/select2.min.css" rel="stylesheet">
+    <link href="vendors/bootstrap-progressbar/css/bootstrap-progressbar-3.3.4.min.css" rel="stylesheet">
+    <link href="vendors/datatables.net-bs/css/dataTables.bootstrap.min.css" rel="stylesheet">
+    <link href="build/css/custom.min.css" rel="stylesheet">
+
+    <style>
+        /* Contenedor de tiendas con imagen de fondo */
+        #tiendasContainer {
+            background: 
+                linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)),
+                url('img/fondoverde.jpg') center/cover;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            min-height: 640px;
+            position: relative;
+        }
+
+        .store-card {
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: #fff;
+            height: 220px; /* MISMO TAMAÑO PARA TODOS */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .store-card:hover {
+            background-color: #f8f9fa;
+            transform: scale(1.05);
+            box-shadow: 0px 8px 25px rgba(0,0,0,0.2);
+            border-color: #2A3F54;
+        }
+
+        .store-card img {
+            width: 70px;
+            height: 70px;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+
+        .store-card h4 {
+            margin: 5px 0;
+            font-weight: bold;
+            color: #2A3F54;
+        }
+
+        .store-desc {
+            font-size: 14px;
+            color: #555;
+        }
+        
+        /* Indicador de cliente seleccionado */
+        .selected-client {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: #2A3F54;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-size: 14px;
+            display: none;
+        }
+
+        /* Estilos para el menú de clientes */
+        .menu-client-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            width: 100%;
+        }
+        .menu-client-item img {
+            width: 40px;
+            height: 20px;
+            margin-right: 10px;
+            object-fit: contain;
+        }
+        .menu-client-item span {
+            flex: 1;
+        }
+
+        /* Estilos simples para el título CLIENTES */
+        .page-title {
+            background: #2A3F54;
+            padding: 15px 0;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .page-title h3 {
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin: 0;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+<body class="nav-md">
+    <div class="container body">
+        <div class="main_container">
+            <!-- SIDEBAR -->
+            <div class="col-md-3 left_col">
+                <div class="left_col scroll-view">
+                    <div class="navbar nav_title" style="border: 0; display: flex; align-items: center; padding: 10px;">
+                        <img src="img/logo.png" alt="Logo Empresa" style="height: 40px; margin-right: 10px;">
+                    </div>
+                    <div class="clearfix"></div>
+
+                    <div class="profile clearfix">
+                        <div class="profile_info">
+                            <span>Bienvenido,</span>
+                            <h2>User</h2>
+                        </div>
+                    </div>
+                    <br />
+
+                    <!-- MENU DINÁMICO -->
+                    <div id="sidebar-menu" class="main_menu_side hidden-print main_menu">
+                        <div class="menu_section">
+                            <ul class="nav side-menu">
+                                <li>
+                                    <a><i class="fa fa-bar-chart"></i> Clientes <span class="fa fa-chevron-down"></span></a>
+                                    <ul class="nav child_menu" id="menuClientes">
+                                        <!-- Los clientes se cargarán dinámicamente aquí -->
+                                    </ul>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- FOOTER SIDEBAR -->
+                    <div class="sidebar-footer hidden-small">
+                        <a title="Configuración"><span class="glyphicon glyphicon-cog"></span></a>
+                        <a title="Pantalla Completa"><span class="glyphicon glyphicon-fullscreen"></span></a>
+                        <a title="Recargar"><span class="glyphicon glyphicon-refresh"></span></a>
+                        <a title="Salir" href="login.html"><span class="glyphicon glyphicon-off"></span></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NAVBAR SUPERIOR -->
+            <div class="top_nav">
+                <div class="nav_menu">
+                    <div class="nav toggle">
+                        <a id="menu_toggle"><i class="fa fa-bars"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENIDO PRINCIPAL -->
+            <div class="right_col" role="main">
+                <!-- Indicador de cliente seleccionado -->
+                <div class="selected-client" id="selectedClientIndicator">
+                    Cliente seleccionado: <span id="selectedClientName"></span>
+                </div>
+                
+                
+
+                <div class="clearfix"></div>
+
+                <!-- Contenedor con imagen de fondo -->
+                <div class="row" id="tiendasContainer">
+                    <!-- TIENDAS 3B -->
+                    <div class="col-md-3 col-sm-6 mb-4">
+                        <div class="store-card" onclick="seleccionarCliente('3B', 'Tiendas 3B', 'img/3b-logo.png', 'Santa Cruz')">
+                            <img src="img/3b-logo.png" alt="Tiendas 3B">
+                            <h4>TIENDAS 3B</h4>
+                            <p class="store-desc">Ubicación: Santa Cruz</p>
+                        </div>
+                    </div>
+
+                    <!-- HIPERMAXI -->
+                    <div class="col-md-3 col-sm-6 mb-4">
+                        <div class="store-card" onclick="seleccionarCliente('HIPER', 'Hipermaxi', 'img/hiper.png', 'Centro')">
+                            <img src="img/hiper.png" alt="Hipermaxi">
+                            <h4>HIPERMAXI</h4>
+                            <p class="store-desc">Ubicación: Centro</p>
+                        </div>
+                    </div>
+
+                    <!-- NESTLÉ -->
+                    <div class="col-md-3 col-sm-6 mb-4">
+                        <div class="store-card" onclick="seleccionarCliente('NESTLE', 'Nestlé', 'img/nestle.png', 'Sur')">
+                            <img src="img/nestle.png" alt="Nestlé">
+                            <h4>NESTLÉ</h4>
+                            <p class="store-desc">Ubicación: Sur</p>
+                        </div>
+                    </div>
+
+                    <!-- EMPRESA 4 -->
+                    <div class="col-md-3 col-sm-6 mb-4">
+                        <div class="store-card" onclick="seleccionarCliente('EMPRESA4', 'Empresa 4', 'img/store.png', 'Provincia')">
+                            <img src="img/store.png" alt="Otro">
+                            <h4>EMPRESA 4</h4>
+                            <p class="store-desc">Ubicación: Provincia</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FOOTER -->
+            <footer>
+                <div class="pull-right">
+                    Copyright © 2025 RANSA Kardex-Pallet. All rights reserved.
+                </div>
+                <div class="clearfix"></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="vendors/jquery/dist/jquery.min.js"></script>
+    <script src="vendors/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="vendors/fastclick/lib/fastclick.js"></script>
+    <script src="vendors/nprogress/nprogress.js"></script>
+    <script src="vendors/datatables.net/js/jquery.dataTables.min.js"></script>
+    <script src="vendors/datatables.net-bs/js/dataTables.bootstrap.min.js"></script>
+    <script src="build/js/custom.min.js"></script>
+
+    <script>
+        // Array de clientes - misma información que los cuadros principales
+        const clientes = [
+            {
+                codigo: '3B',
+                nombre: 'Tiendas 3B',
+                logo: 'img/3b-logo.png',
+                ubicacion: 'Santa Cruz',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'HIPER',
+                nombre: 'Hipermaxi',
+                logo: 'img/hiper.png',
+                ubicacion: 'Centro',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'NESTLE',
+                nombre: 'Nestlé',
+                logo: 'img/nestle.png',
+                ubicacion: 'Sur',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'EMPRESA4',
+                nombre: 'Empresa 4',
+                logo: 'img/store.png',
+                ubicacion: 'Provincia',
+                pagina: 'reporte1.html'
+            }
+        ];
+
+        // Variable global para almacenar el cliente seleccionado
+        let clienteSeleccionado = null;
+        
+        // Función para cargar el menú de clientes
+        function cargarMenuClientes() {
+            const menuClientes = document.getElementById('menuClientes');
+            menuClientes.innerHTML = '';
+
+            clientes.forEach(cliente => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <a href="#" class="menu-client-item" onclick="seleccionarClienteDesdeMenu('${cliente.codigo}', '${cliente.nombre}', '${cliente.logo}', '${cliente.ubicacion}')">
+                        <img src="${cliente.logo}" alt="${cliente.nombre}">
+                        <span>${cliente.nombre}</span>
+                    </a>
+                `;
+                menuClientes.appendChild(li);
+            });
+        }
+
+        // Función para seleccionar cliente desde el menú
+        function seleccionarClienteDesdeMenu(codigo, nombre, logo, ubicacion) {
+            seleccionarCliente(codigo, nombre, logo, ubicacion);
+        }
+        
+        // Función para seleccionar un cliente
+        function seleccionarCliente(codigo, nombre, logo, ubicacion) {
+            // Guardar en variable global
+            clienteSeleccionado = {
+                codigo: codigo,
+                nombre: nombre,
+                logo: logo,
+                ubicacion: ubicacion,
+                timestamp: new Date().toISOString()
+            };
+            
+            // Guardar en localStorage para persistencia
+            localStorage.setItem('clienteSeleccionado', JSON.stringify(clienteSeleccionado));
+            
+            // Mostrar indicador
+            mostrarIndicadorCliente(nombre);
+            
+            // Redirigir a reporte1.html
+            window.location.href = "reporte1.html";
+        }
+        
+        // Función para mostrar indicador del cliente seleccionado
+        function mostrarIndicadorCliente(nombre) {
+            document.getElementById('selectedClientName').textContent = nombre;
+            document.getElementById('selectedClientIndicator').style.display = 'block';
+            
+            // Ocultar después de 3 segundos
+            setTimeout(() => {
+                document.getElementById('selectedClientIndicator').style.display = 'none';
+            }, 3000);
+        }
+        
+        // Función para obtener el cliente seleccionado (para usar en otras páginas)
+        function obtenerClienteSeleccionado() {
+            // Primero intentar obtener de la variable global
+            if (clienteSeleccionado) {
+                return clienteSeleccionado;
+            }
+            
+            // Si no está en variable global, buscar en localStorage
+            const clienteGuardado = localStorage.getItem('clienteSeleccionado');
+            if (clienteGuardado) {
+                clienteSeleccionado = JSON.parse(clienteGuardado);
+                return clienteSeleccionado;
+            }
+            
+            // Si no hay cliente seleccionado
+            return null;
+        }
+        
+        // Al cargar la página, cargar el menú y verificar si hay un cliente seleccionado
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarMenuClientes();
+            
+            const cliente = obtenerClienteSeleccionado();
+            if (cliente) {
+                mostrarIndicadorCliente(cliente.nombre);
+            }
+        });
+    </script>
+</body>
+</html>

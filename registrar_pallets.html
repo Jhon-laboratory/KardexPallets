@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registrar Pallets Devueltos - Portal de Tickets</title>
+
+    <!-- CSS del template -->
+    <link href="vendors/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="vendors/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+    <link href="vendors/nprogress/nprogress.css" rel="stylesheet">
+    <link href="vendors/iCheck/skins/flat/green.css" rel="stylesheet">
+    <link href="vendors/select2/dist/css/select2.min.css" rel="stylesheet">
+    <link href="vendors/bootstrap-progressbar/css/bootstrap-progressbar-3.3.4.min.css" rel="stylesheet">
+    <link href="vendors/datatables.net-bs/css/dataTables.bootstrap.min.css" rel="stylesheet">
+    <link href="build/css/custom.min.css" rel="stylesheet">
+
+    <style>
+        .status-indicator {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+        .status-complete {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status-incomplete {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        .well {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        /* Estilos para el menú de clientes y tiendas */
+        .menu-client-item, .menu-tienda-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            width: 100%;
+        }
+        .menu-client-item img, .menu-tienda-item img {
+            width: 40px;
+            height: 20px;
+            margin-right: 10px;
+            object-fit: contain;
+        }
+        .menu-client-item span, .menu-tienda-item span {
+            flex: 1;
+        }
+        .menu-tienda-item {
+            padding-left: 20px;
+        }
+        .client-indicator {
+            background: #2A3F54;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+    </style>
+</head>
+
+<body class="nav-md">
+    <div class="container body">
+        <div class="main_container">
+            <!-- SIDEBAR MODIFICADO -->
+            <div class="col-md-3 left_col">
+                <div class="left_col scroll-view">
+                    <div class="navbar nav_title" style="border: 0;">
+                        <a href="nueva_pagina.html" class="site_title">
+                            <img src="img/logo.png" alt="RANSA Logo" style="height: 40px;">
+                        </a>
+                    </div>
+                    <div class="clearfix"></div>
+
+                    <div class="profile clearfix">
+                        <div class="profile_info">
+                            <span>Bienvenido,</span>
+                            <h2>User</h2>
+                        </div>
+                    </div>
+
+                    <br />
+
+                    <!-- MENU DINÁMICO -->
+                    <div id="sidebar-menu" class="main_menu_side hidden-print main_menu">
+                        <div class="menu_section">
+                            <ul class="nav side-menu">
+                                <!-- MENU DE CLIENTES -->
+                                <li>
+                                    <a><i class="fa fa-users"></i> Clientes <span class="fa fa-chevron-down"></span></a>
+                                    <ul class="nav child_menu" id="menuClientes">
+                                        <!-- Los clientes se cargarán dinámicamente aquí -->
+                                    </ul>
+                                </li>
+                                
+                                <!-- MENU DE TIENDAS -->
+                                <li>
+                                    <a><i class="fa fa-shopping-cart"></i> Tiendas <span class="fa fa-chevron-down"></span></a>
+                                    <ul class="nav child_menu" id="menuTiendas">
+                                        <!-- Las tiendas se cargarán dinámicamente aquí -->
+                                    </ul>
+                                </li>
+                                
+                                <!-- MENU DE REPORTES 
+                                <li>
+                                    <a><i class="fa fa-bar-chart"></i> Reportes <span class="fa fa-chevron-down"></span></a>
+                                    <ul class="nav child_menu">
+                                        <li><a href="reporte1.html">Reporte 1</a></li>
+                                        <li><a href="reporte2.html">Reporte 2</a></li>
+                                    </ul>
+                                </li>-->
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-footer hidden-small">
+                        <a title="Configuración"><span class="glyphicon glyphicon-cog"></span></a>
+                        <a title="Pantalla Completa"><span class="glyphicon glyphicon-fullscreen"></span></a>
+                        <a title="Recargar"><span class="glyphicon glyphicon-refresh"></span></a>
+                        <a title="Salir" href="login.html"><span class="glyphicon glyphicon-off"></span></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NAVBAR SUPERIOR -->
+            <div class="top_nav">
+                <div class="nav_menu">
+                    <div class="nav toggle">
+                        <a id="menu_toggle"><i class="fa fa-bars"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENIDO PRINCIPAL -->
+            <div class="right_col" role="main">
+                <div class="page-title">
+                    <h3>Registrar Pallets Devueltos</h3>
+                    <div id="clientIndicator" class="client-indicator" style="display: none;">
+                        Cliente: <span id="currentClient"></span>
+                    </div>
+                </div>
+                <div class="clearfix"></div>
+
+                <!-- Indicador de estado -->
+                <div id="statusIndicator" class="status-indicator" style="display: none;"></div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="x_panel">
+                            <div class="x_content">
+                                <div class="row">
+                                    <!-- Lado izquierdo: Detalles de la orden -->
+                                    <div class="col-md-6">
+                                        <div class="well">
+                                            <h4>Detalles de la Orden</h4>
+                                            <p><strong>Tienda:</strong> <span id="detalleTienda">-</span></p>
+                                            <p><strong>Orden Externa:</strong> <span id="detalleOrdenExterna">-</span></p>
+                                            <p><strong>Nro Orden:</strong> <span id="detalleNroOrden">-</span></p>
+                                            <p><strong>Descripción:</strong> <span id="detalleDescripcion">-</span></p>
+                                            <p><strong>Cliente:</strong> <span id="detalleCliente">-</span></p>
+                                            <p><strong>Fecha de Pedido:</strong> <span id="detalleFecha">-</span></p>
+                                            <p><strong>Total Pallets:</strong> <span id="detalleTotalPallets">-</span></p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Lado derecho: Inputs para registrar pallets -->
+                                    <div class="col-md-6">
+                                        <div class="well">
+                                            <h4>Registrar Pallets Devueltos</h4>
+                                            <div class="form-group">
+                                                <label for="buenos">Pallets en Buen Estado:</label>
+                                                <input type="number" id="buenos" class="form-control" placeholder="0" min="0">
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="malos">Pallets en Mal Estado:</label>
+                                                <input type="number" id="malos" class="form-control" placeholder="0" min="0">
+                                            </div>
+                                            <div class="form-group">
+                                                <label>Total Registrado: <span id="totalRegistrado">0</span></span></label>
+                                            </div>
+                                            <button class="btn btn-success btn-block" onclick="guardarRegistro()">Guardar Registro</button>
+                                            <a href="tienda_detalle.html" class="btn btn-default btn-block">Volver</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FOOTER -->
+            <footer>
+                <div class="pull-right">
+                    Copyright © 2025 - Registrar Pallets.
+                </div>
+                <div class="clearfix"></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="vendors/jquery/dist/jquery.min.js"></script>
+    <script src="vendors/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="vendors/fastclick/lib/fastclick.js"></script>
+    <script src="vendors/nprogress/nprogress.js"></script>
+    <script src="build/js/custom.min.js"></script>
+
+    <script>
+        // Array de clientes - misma información que las otras páginas
+        const clientes = [
+            {
+                codigo: '3B',
+                nombre: 'Tiendas 3B',
+                logo: 'img/3b-logo.png',
+                ubicacion: 'Santa Cruz',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'HIPER',
+                nombre: 'Hipermaxi',
+                logo: 'img/hiper.png',
+                ubicacion: 'Centro',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'NESTLE',
+                nombre: 'Nestlé',
+                logo: 'img/twitter.png',
+                ubicacion: 'Sur',
+                pagina: 'reporte1.html'
+            },
+            {
+                codigo: 'EMPRESA4',
+                nombre: 'Empresa 4',
+                logo: 'img/store.png',
+                ubicacion: 'Provincia',
+                pagina: 'reporte1.html'
+            }
+        ];
+
+        // Variables globales para los datos
+        let datosOrden = {};
+        let registroExistente = null;
+
+        // Función para obtener el cliente seleccionado
+        function obtenerClienteSeleccionado() {
+            const clienteGuardado = localStorage.getItem('clienteSeleccionado');
+            if (clienteGuardado) {
+                return JSON.parse(clienteGuardado);
+            }
+            return null;
+        }
+
+        // Función para cargar el menú de clientes
+        function cargarMenuClientes() {
+            const menuClientes = document.getElementById('menuClientes');
+            menuClientes.innerHTML = '';
+
+            clientes.forEach(cliente => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <a href="#" class="menu-client-item" onclick="seleccionarClienteDesdeMenu('${cliente.codigo}', '${cliente.nombre}', '${cliente.logo}', '${cliente.ubicacion}')">
+                        <img src="${cliente.logo}" alt="${cliente.nombre}">
+                        <span>${cliente.nombre}</span>
+                    </a>
+                `;
+                menuClientes.appendChild(li);
+            });
+        }
+
+        // Función para cargar el menú de tiendas
+        function cargarMenuTiendas() {
+            const menuTiendas = document.getElementById('menuTiendas');
+            menuTiendas.innerHTML = '';
+
+            const cliente = obtenerClienteSeleccionado();
+            if (!cliente) {
+                const li = document.createElement('li');
+                li.innerHTML = `<a href="#" class="menu-tienda-item"><span>Selecciona un cliente</span></a>`;
+                menuTiendas.appendChild(li);
+                return;
+            }
+
+            // Cargar tiendas para el cliente actual
+            const url = 'api/get_tiendas.php?cliente=' + encodeURIComponent(cliente.codigo);
+
+            fetch(url)
+                .then(response => response.json())
+                .then(tiendas => {
+                    menuTiendas.innerHTML = '';
+
+                    if (tiendas && tiendas.length > 0) {
+                        tiendas.forEach(tienda => {
+                            const li = document.createElement('li');
+                            li.innerHTML = `
+                                <a href="#" class="menu-tienda-item" onclick="seleccionarTiendaDesdeMenu(${JSON.stringify(tienda).replace(/"/g, '&quot;')})">
+                                    <img src="img/3b-logo.png" alt="Tienda ${tienda.numero}">
+                                    <span>Tienda ${tienda.numero}</span>
+                                </a>
+                            `;
+                            menuTiendas.appendChild(li);
+                        });
+                    } else {
+                        const li = document.createElement('li');
+                        li.innerHTML = `<a href="#" class="menu-tienda-item"><span>No hay tiendas</span></a>`;
+                        menuTiendas.appendChild(li);
+                    }
+                })
+                .catch(err => {
+                    console.error('Error cargando tiendas para menú:', err);
+                    const li = document.createElement('li');
+                    li.innerHTML = `<a href="#" class="menu-tienda-item"><span>Error cargando tiendas</span></a>`;
+                    menuTiendas.appendChild(li);
+                });
+        }
+
+        // Función para seleccionar cliente desde el menú
+        function seleccionarClienteDesdeMenu(codigo, nombre, logo, ubicacion) {
+            const clienteActual = obtenerClienteSeleccionado();
+            
+            // Si es el mismo cliente, no hacer nada
+            if (clienteActual && clienteActual.codigo === codigo) {
+                return;
+            }
+            
+            // Guardar el nuevo cliente seleccionado
+            const nuevoCliente = {
+                codigo: codigo,
+                nombre: nombre,
+                logo: logo,
+                ubicacion: ubicacion,
+                timestamp: new Date().toISOString()
+            };
+            
+            localStorage.setItem('clienteSeleccionado', JSON.stringify(nuevoCliente));
+            
+            // Redirigir a reporte1.html para mostrar las tiendas del nuevo cliente
+            window.location.href = "reporte1.html";
+        }
+
+        // Función para seleccionar tienda desde el menú
+        function seleccionarTiendaDesdeMenu(tiendaInfo) {
+            const cliente = obtenerClienteSeleccionado();
+            
+            if (!cliente) {
+                alert('Primero selecciona un cliente');
+                return;
+            }
+
+            // Guardar información completa de la tienda en localStorage
+            const tiendaSeleccionada = {
+                numero: tiendaInfo.numero,
+                prefix: tiendaInfo.prefix,
+                storerkey: tiendaInfo.storerkey,
+                cliente: cliente
+            };
+            
+            localStorage.setItem('tiendaSeleccionada', JSON.stringify(tiendaSeleccionada));
+            
+            // Redirigir a la página de detalle de la nueva tienda
+            window.location.href = "tienda_detalle.html?tienda=" + encodeURIComponent(tiendaInfo.numero) + 
+                                  "&cliente=" + encodeURIComponent(cliente.codigo);
+        }
+
+        // Cargar datos al iniciar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            // Cargar menús
+            cargarMenuClientes();
+            cargarMenuTiendas();
+
+            // Mostrar información del cliente actual
+            const cliente = obtenerClienteSeleccionado();
+            if (cliente) {
+                document.getElementById('currentClient').textContent = cliente.nombre;
+                document.getElementById('clientIndicator').style.display = 'inline-block';
+            }
+
+            // Cargar datos de la orden
+            cargarDatosDesdeURL();
+        });
+
+        // Escuchar cambios en los inputs para actualizar el total
+        document.getElementById('buenos').addEventListener('input', actualizarTotal);
+        document.getElementById('malos').addEventListener('input', actualizarTotal);
+
+        function cargarDatosDesdeURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            datosOrden = {
+                tienda: urlParams.get('tienda') || '',
+                orden: urlParams.get('orden') || '',
+                nroorden: urlParams.get('nroorden') || '',
+                descripcion: urlParams.get('descripcion') || '',
+                cliente: urlParams.get('cliente') || '',
+                fecha: urlParams.get('fecha') || '',
+                pallets: parseInt(urlParams.get('pallets')) || 0
+            };
+
+            // Mostrar datos en la interfaz
+            document.getElementById('detalleTienda').textContent = datosOrden.tienda;
+            document.getElementById('detalleOrdenExterna').textContent = datosOrden.orden;
+            document.getElementById('detalleNroOrden').textContent = datosOrden.nroorden;
+            document.getElementById('detalleDescripcion').textContent = datosOrden.descripcion;
+            document.getElementById('detalleCliente').textContent = datosOrden.cliente;
+            document.getElementById('detalleFecha').textContent = datosOrden.fecha;
+            document.getElementById('detalleTotalPallets').textContent = datosOrden.pallets;
+
+            // Cargar registro existente si existe
+            cargarRegistroExistente();
+        }
+
+        function cargarRegistroExistente() {
+            if (!datosOrden.orden) return;
+
+            fetch('api/obtener_pallet_registrado.php?externorderkey=' + encodeURIComponent(datosOrden.orden))
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        console.error('Error:', data.error);
+                        return;
+                    }
+
+                    if (data.exists === false) {
+                        // No existe registro
+                        registroExistente = null;
+                    } else {
+                        // Existe registro
+                        registroExistente = data;
+                        document.getElementById('buenos').value = data.palletGOD || 0;
+                        document.getElementById('malos').value = data.palletBAD || 0;
+                        actualizarTotal();
+                        verificarCompletitud();
+                    }
+                })
+                .catch(err => {
+                    console.error('Error cargando registro:', err);
+                });
+        }
+
+        function actualizarTotal() {
+            const buenos = parseInt(document.getElementById('buenos').value) || 0;
+            const malos = parseInt(document.getElementById('malos').value) || 0;
+            const total = buenos + malos;
+            document.getElementById('totalRegistrado').textContent = total;
+        }
+
+        function verificarCompletitud() {
+            const buenos = parseInt(document.getElementById('buenos').value) || 0;
+            const malos = parseInt(document.getElementById('malos').value) || 0;
+            const totalRegistrado = buenos + malos;
+            const totalEsperado = datosOrden.pallets;
+
+            const statusDiv = document.getElementById('statusIndicator');
+            
+            if (totalRegistrado === totalEsperado) {
+                statusDiv.className = 'status-indicator status-complete';
+                statusDiv.innerHTML = '<i class="fa fa-check-circle"></i> ¡COMPLETO! - Los pallets registrados coinciden con el total esperado.';
+                statusDiv.style.display = 'block';
+            } else if (totalRegistrado > totalEsperado) {
+                statusDiv.className = 'status-indicator status-incomplete';
+                statusDiv.innerHTML = '<i class="fa fa-exclamation-triangle"></i> ADVERTENCIA - Hay más pallets registrados que el total esperado.';
+                statusDiv.style.display = 'block';
+            } else if (totalRegistrado > 0) {
+                statusDiv.className = 'status-indicator status-incomplete';
+                statusDiv.innerHTML = `<i class="fa fa-info-circle"></i> PARCIAL - Registrados ${totalRegistrado} de ${totalEsperado} pallets.`;
+                statusDiv.style.display = 'block';
+            } else {
+                statusDiv.style.display = 'none';
+            }
+        }
+
+        function guardarRegistro() {
+            const buenos = parseInt(document.getElementById('buenos').value) || 0;
+            const malos = parseInt(document.getElementById('malos').value) || 0;
+
+            if (buenos < 0 || malos < 0) {
+                alert('Las cantidades no pueden ser negativas');
+                return;
+            }
+
+            const datos = {
+                orderkey: datosOrden.nroorden,
+                storerkey: datosOrden.cliente,
+                nroTienda: datosOrden.tienda,
+                externorderkey: datosOrden.orden,
+                totalPallet: datosOrden.pallets,
+                palletGOD: buenos,
+                palletBAD: malos,
+                fechaPedido: datosOrden.fecha
+            };
+
+            // Mostrar loading
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Guardando...';
+            btn.disabled = true;
+
+            fetch('api/guardar_pallet.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(datos)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Registro guardado correctamente');
+                    registroExistente = datos; // Actualizar registro local
+                    verificarCompletitud();
+                } else {
+                    alert('Error: ' + (data.error || 'No se pudo guardar'));
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert('Error al guardar el registro');
+            })
+            .finally(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+
+        // Verificar completitud cuando cambien los valores
+        document.getElementById('buenos').addEventListener('input', verificarCompletitud);
+        document.getElementById('malos').addEventListener('input', verificarCompletitud);
+    </script>
+</body>
+</html>
