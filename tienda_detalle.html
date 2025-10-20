@@ -483,9 +483,9 @@
                                                 <th>Tienda</th>
                                                 <th>Orden Externa</th>
                                                 <th>Nro Orden</th>
-                                                <th>Descripción</th>
                                                 <th>Cliente</th>
                                                 <th>Fecha de Pedido</th>
+                                                <th>Fecha de Expedición</th>
                                                 <th>Nro Pallets</th>
                                                 <th>Acción</th>
                                             </tr>
@@ -780,6 +780,28 @@
             }
         }
 
+        // Función para formatear fecha
+        function formatearFecha(fechaString) {
+            if (!fechaString) return 'N/A';
+            
+            try {
+                const fecha = new Date(fechaString);
+                if (isNaN(fecha.getTime())) {
+                    return fechaString; // Fallback si no se puede parsear
+                }
+                return fecha.toLocaleDateString('es-ES', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (error) {
+                console.error('Error formateando fecha:', error);
+                return fechaString;
+            }
+        }
+
         $(document).ready(function () {
             // Cargar menús
             cargarMenuClientes();
@@ -823,8 +845,8 @@
                 </tr>
             `);
 
-            // Construir URL para el API
-            let apiUrl = 'api/get_detalle_tienda.php?tienda=' + encodeURIComponent(tiendaNum);
+            // Construir URL para el API - NUEVO ENDPOINT CON FECHA DE EXPEDICIÓN
+            let apiUrl = 'api/get_detalle_tienda_mejorado.php?tienda=' + encodeURIComponent(tiendaNum);
             if (clienteParam) {
                 apiUrl += '&cliente=' + encodeURIComponent(clienteParam);
             }
@@ -833,7 +855,10 @@
             fetch(apiUrl)
                 .then(res => {
                     if (!res.ok) {
-                        throw new Error('Error en la respuesta del servidor: ' + res.status);
+                        // Si falla el nuevo endpoint, intentar con el antiguo
+                        console.warn('Nuevo endpoint falló, intentando con endpoint antiguo');
+                        return fetch('api/get_detalle_tienda.php?tienda=' + encodeURIComponent(tiendaNum) + 
+                                   (clienteParam ? '&cliente=' + encodeURIComponent(clienteParam) : ''));
                     }
                     return res.json();
                 })
@@ -865,25 +890,28 @@
                         const datosEstado = estadoData.datos || {};
                         const totalRegistrado = datosEstado.totalRegistrado || 0;
                         
-                        tabla.row.add([
-                            obtenerTextoEstado(estadoData.estado, datosEstado),
-                            row.tienda,
-                            row.externorder,
-                            row.orderkey,
-                            row.descripcion,
-                            row.cliente,
-                            row.fecha_pedido,
-                            row.nro_pallets,
-                            `<a href="registrar_pallets.html?tienda=${row.tienda}&orden=${encodeURIComponent(row.externorder)}&nroorden=${row.orderkey}&descripcion=${encodeURIComponent(row.descripcion)}&cliente=${encodeURIComponent(row.cliente)}&fecha=${encodeURIComponent(row.fecha_original)}&pallets=${row.nro_pallets}">
-                                <button class="btn btn-sm ${obtenerClaseBoton(estadoData.estado)} btn-estado">
-                                    Registrar Pallets
-                                    ${estadoData.estado !== 'sin_registro' ? 
-                                        `<span class="badge badge-light badge-estado">${totalRegistrado}</span>` : 
-                                        ''
-                                    }
-                                </button>
-                            </a>`
-                        ]);
+                        // NUEVO ORDEN DE COLUMNAS
+                        // En la función que procesa las órdenes en tienda_detalle.html, busca esta línea:
+tabla.row.add([
+    obtenerTextoEstado(estadoData.estado, datosEstado),
+    row.tienda,
+    row.externorder,
+    row.orderkey,
+    row.cliente,
+    row.fecha_pedido,
+    // Usar fecha_expedicion_formateada si existe, si no usar fecha_expedicion como fallback
+    row.fecha_expedicion_formateada || (row.fecha_expedicion ? formatearFecha(row.fecha_expedicion) : 'N/A'),
+    row.nro_pallets,
+    `<a href="registrar_pallets.html?tienda=${row.tienda}&orden=${encodeURIComponent(row.externorder)}&nroorden=${row.orderkey}&cliente=${encodeURIComponent(row.cliente)}&fecha=${encodeURIComponent(row.fecha_original)}&fecha_expedicion=${encodeURIComponent(row.fecha_expedicion || row.fecha_original)}&pallets=${row.nro_pallets}">
+        <button class="btn btn-sm ${obtenerClaseBoton(estadoData.estado)} btn-estado">
+            Registrar Pallets
+            ${estadoData.estado !== 'sin_registro' ? 
+                `<span class="badge badge-light badge-estado">${totalRegistrado}</span>` : 
+                ''
+            }
+        </button>
+    </a>`
+]);
                     }
 
                     tabla.draw();

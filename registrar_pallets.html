@@ -116,15 +116,6 @@
                                         <!-- Las tiendas se cargarán dinámicamente aquí -->
                                     </ul>
                                 </li>
-                                
-                                <!-- MENU DE REPORTES 
-                                <li>
-                                    <a><i class="fa fa-bar-chart"></i> Reportes <span class="fa fa-chevron-down"></span></a>
-                                    <ul class="nav child_menu">
-                                        <li><a href="reporte1.html">Reporte 1</a></li>
-                                        <li><a href="reporte2.html">Reporte 2</a></li>
-                                    </ul>
-                                </li>-->
                             </ul>
                         </div>
                     </div>
@@ -172,9 +163,9 @@
                                             <p><strong>Tienda:</strong> <span id="detalleTienda">-</span></p>
                                             <p><strong>Orden Externa:</strong> <span id="detalleOrdenExterna">-</span></p>
                                             <p><strong>Nro Orden:</strong> <span id="detalleNroOrden">-</span></p>
-                                            <p><strong>Descripción:</strong> <span id="detalleDescripcion">-</span></p>
                                             <p><strong>Cliente:</strong> <span id="detalleCliente">-</span></p>
                                             <p><strong>Fecha de Pedido:</strong> <span id="detalleFecha">-</span></p>
+                                            <p><strong>Fecha de Expedición:</strong> <span id="detalleFechaExpedicion">-</span></p>
                                             <p><strong>Total Pallets:</strong> <span id="detalleTotalPallets">-</span></p>
                                         </div>
                                     </div>
@@ -379,6 +370,50 @@
                                   "&cliente=" + encodeURIComponent(cliente.codigo);
         }
 
+        // Función para formatear fecha - MEJORADA
+        function formatearFecha(fechaString) {
+            console.log('Formateando fecha:', fechaString);
+            
+            if (!fechaString || fechaString === 'N/A' || fechaString === 'null') {
+                return 'N/A';
+            }
+            
+            try {
+                // Intentar diferentes formatos de fecha
+                let fecha;
+                
+                // Si ya está formateada (viene de fecha_expedicion_formateada)
+                if (fechaString.includes('/')) {
+                    return fechaString;
+                }
+                
+                // Intentar parsear como fecha de la base de datos
+                if (fechaString.includes('.')) {
+                    // Formato con microsegundos: Y-m-d H:i:s.u
+                    fecha = new Date(fechaString.replace(' ', 'T'));
+                } else {
+                    // Otros formatos
+                    fecha = new Date(fechaString);
+                }
+                
+                if (isNaN(fecha.getTime())) {
+                    console.warn('No se pudo parsear la fecha:', fechaString);
+                    return fechaString; // Devolver original si no se puede parsear
+                }
+                
+                return fecha.toLocaleDateString('es-ES', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (error) {
+                console.error('Error formateando fecha:', error, 'Fecha original:', fechaString);
+                return fechaString;
+            }
+        }
+
         // Cargar datos al iniciar la página
         document.addEventListener('DOMContentLoaded', function() {
             // Cargar menús
@@ -403,23 +438,32 @@
         function cargarDatosDesdeURL() {
             const urlParams = new URLSearchParams(window.location.search);
             
+            console.log('Parámetros URL:', Object.fromEntries(urlParams.entries()));
+            
             datosOrden = {
                 tienda: urlParams.get('tienda') || '',
                 orden: urlParams.get('orden') || '',
                 nroorden: urlParams.get('nroorden') || '',
-                descripcion: urlParams.get('descripcion') || '',
                 cliente: urlParams.get('cliente') || '',
                 fecha: urlParams.get('fecha') || '',
+                fecha_expedicion: urlParams.get('fecha_expedicion') || '',
                 pallets: parseInt(urlParams.get('pallets')) || 0
             };
+
+            console.log('Datos orden cargados:', datosOrden);
 
             // Mostrar datos en la interfaz
             document.getElementById('detalleTienda').textContent = datosOrden.tienda;
             document.getElementById('detalleOrdenExterna').textContent = datosOrden.orden;
             document.getElementById('detalleNroOrden').textContent = datosOrden.nroorden;
-            document.getElementById('detalleDescripcion').textContent = datosOrden.descripcion;
             document.getElementById('detalleCliente').textContent = datosOrden.cliente;
-            document.getElementById('detalleFecha').textContent = datosOrden.fecha;
+            document.getElementById('detalleFecha').textContent = formatearFecha(datosOrden.fecha);
+            
+            // Fecha de expedición - usar el valor de la URL directamente
+            const fechaExpedicion = datosOrden.fecha_expedicion;
+            console.log('Fecha expedición raw:', fechaExpedicion);
+            document.getElementById('detalleFechaExpedicion').textContent = formatearFecha(fechaExpedicion);
+            
             document.getElementById('detalleTotalPallets').textContent = datosOrden.pallets;
 
             // Cargar registro existente si existe

@@ -37,12 +37,13 @@
             text-align: center;
             transition: all 0.3s ease;
             background: #fff;
-            height: 100px;
+            height: 140px; /* Aumentado para incluir el estado */
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: relative; /* Para el indicador de estado */
         }
 
         .store-card:hover {
@@ -312,6 +313,63 @@
             padding-left: 20px;
         }
 
+        /* INDICADORES DE ESTADO PARA TARJETAS */
+        .store-status-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .store-status-completo {
+            background-color: #28a745; /* Verde */
+        }
+
+        .store-status-parcial {
+            background-color: #ffc107; /* Amarillo/Naranja */
+        }
+
+        .store-status-sin-registro {
+            background-color: #6c757d; /* Gris */
+        }
+
+        .store-status-text {
+            font-size: 10px;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        .store-status-completo-text {
+            color: #28a745;
+        }
+
+        .store-status-parcial-text {
+            color: #ffc107;
+        }
+
+        .store-status-sin-registro-text {
+            color: #6c757d;
+        }
+
+        /* Leyenda de estados para las tarjetas */
+        .store-legend {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #007bff;
+        }
+
+        .store-legend-item {
+            display: inline-block;
+            margin-right: 15px;
+            font-size: 12px;
+        }
+
         /* Responsive para diseño compacto */
         @media (max-width: 1200px) {
             .client-header-compact {
@@ -532,8 +590,6 @@
 
                             <!-- BUSCADOR AL LADO DEL CLIENTE -->
                             <div class="search-container-compact">
-
-                                
                                 <div class="search-box-compact">
                                     <input type="text" id="searchInput" placeholder="Buscar por número de tienda...">
                                     <div class="search-icon">
@@ -551,6 +607,27 @@
                     </div>
                 </div>
                 <div class="clearfix"></div>
+
+                <!-- Leyenda de estados -->
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="store-legend">
+                            <strong>Leyenda de Estados:</strong>
+                            <span class="store-legend-item">
+                                <span class="store-status-indicator store-status-completo" style="display: inline-block; vertical-align: middle;"></span>
+                                Completo - Todos los pallets registrados
+                            </span>
+                            <span class="store-legend-item">
+                                <span class="store-status-indicator store-status-parcial" style="display: inline-block; vertical-align: middle;"></span>
+                                Parcial - Algunos pallets registrados
+                            </span>
+                            <span class="store-legend-item">
+                                <span class="store-status-indicator store-status-sin-registro" style="display: inline-block; vertical-align: middle;"></span>
+                                Sin registro - No hay pallets registrados
+                            </span>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Mensaje cuando no hay resultados -->
                 <div id="noResultsMessage" class="no-results" style="display: none;">
@@ -695,7 +772,10 @@
         resultados.forEach(tienda => {
             html += `
                 <div class="search-result-item-compact" onclick="seleccionarTiendaDesdeBusqueda(${JSON.stringify(tienda).replace(/"/g, '&quot;')})">
-                    <div class="store-number-compact">Tienda ${tienda.numero}</div>
+                    <div class="store-number-compact">
+                        Tienda ${tienda.numero}
+                        <span class="store-status-indicator store-status-sin-registro" style="display: inline-block; vertical-align: middle; margin-left: 8px;"></span>
+                    </div>
                     <div class="store-details-compact">
                         Prefix: ${tienda.prefix} | StorerKey: ${tienda.storerkey}
                     </div>
@@ -793,24 +873,8 @@
                     // Obtener el cliente actualizado
                     const cliente = obtenerClienteSeleccionado();
 
-                    tiendas.forEach(tienda => {
-                        const div = document.createElement('div');
-                        div.className = 'col-md-3 col-sm-6 mb-4';
-                        div.innerHTML = `
-                            <div class="store-card" onclick="abrirTienda(${JSON.stringify(tienda).replace(/"/g, '&quot;')})">
-                                <img src="img/3b-logo.png" alt="Tienda ${tienda.numero}">
-                                <h4>Tienda ${tienda.numero}</h4>
-                                <small>${cliente.nombre}</small>
-                            </div>
-                        `;
-                        container.appendChild(div);
-                    });
-
-                    // Actualizar el menú de tiendas con las nuevas tiendas
-                    cargarMenuTiendas(tiendas);
-                    
-                    // Configurar buscador
-                    document.getElementById('searchResults').innerHTML = '<div class="no-stores-message-compact">Ingresa un número para buscar tiendas</div>';
+                    // Procesar cada tienda y verificar su estado
+                    procesarTiendasConEstado(tiendas, cliente, container);
                 }
             })
             .catch(err => {
@@ -824,6 +888,183 @@
                 // Limpiar buscador
                 document.getElementById('searchResults').innerHTML = '<div class="no-stores-message-compact">Error al cargar tiendas</div>';
             });
+    }
+
+    // Función para procesar tiendas y verificar su estado
+    async function procesarTiendasConEstado(tiendas, cliente, container) {
+        // Mostrar loading
+        container.innerHTML = `
+            <div class="col-12 text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="sr-only">Cargando...</span>
+                </div>
+                <p class="mt-2">Cargando estados de las tiendas...</p>
+            </div>
+        `;
+
+        // Procesar cada tienda
+        let html = '';
+        let tiendasProcesadas = 0;
+        
+        for (const tienda of tiendas) {
+            try {
+                const estadoTienda = await verificarEstadoGeneralTienda(tienda.numero, cliente.codigo);
+                html += crearHTMLTarjetaTienda(tienda, cliente, estadoTienda);
+                tiendasProcesadas++;
+                
+                // Actualizar progreso cada 5 tiendas
+                if (tiendasProcesadas % 5 === 0) {
+                    container.innerHTML = `
+                        <div class="col-12 text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="sr-only">Cargando...</span>
+                            </div>
+                            <p class="mt-2">Procesando ${tiendasProcesadas}/${tiendas.length} tiendas...</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error(`Error procesando tienda ${tienda.numero}:`, error);
+                // En caso de error, mostrar tienda con estado sin registro
+                html += crearHTMLTarjetaTienda(tienda, cliente, { 
+                    estado: 'sin_registro', 
+                    total: 0, 
+                    completas: 0, 
+                    parciales: 0, 
+                    sinRegistro: 0 
+                });
+                tiendasProcesadas++;
+            }
+        }
+
+        // Mostrar todas las tiendas procesadas
+        container.innerHTML = html;
+
+        // Actualizar el menú de tiendas con las nuevas tiendas
+        cargarMenuTiendas(tiendas);
+        
+        // Configurar buscador
+        document.getElementById('searchResults').innerHTML = '<div class="no-stores-message-compact">Ingresa un número para buscar tiendas</div>';
+    }
+
+    // Función para verificar el estado general de una tienda
+    async function verificarEstadoGeneralTienda(numeroTienda, codigoCliente) {
+        try {
+            // Primero obtenemos las órdenes de la tienda
+            const url = `api/get_detalle_tienda.php?tienda=${numeroTienda}&cliente=${codigoCliente}`;
+            const response = await fetch(url);
+            const ordenes = await response.json();
+
+            if (!ordenes || ordenes.length === 0 || ordenes.error) {
+                return { estado: 'sin_registro', total: 0, completas: 0, parciales: 0, sinRegistro: 0 };
+            }
+
+            let ordenesCompletas = 0;
+            let ordenesParciales = 0;
+            let ordenesSinRegistro = 0;
+
+            // Verificar el estado de cada orden
+            for (const orden of ordenes) {
+                const estadoOrden = await verificarEstadoOrden(orden.externorder);
+                
+                if (estadoOrden.estado === 'completo') {
+                    ordenesCompletas++;
+                } else if (estadoOrden.estado === 'parcial') {
+                    ordenesParciales++;
+                } else {
+                    ordenesSinRegistro++;
+                }
+            }
+
+            // Determinar estado general de la tienda
+            let estadoGeneral;
+            if (ordenesCompletas === ordenes.length) {
+                estadoGeneral = 'completo';
+            } else if (ordenesSinRegistro === ordenes.length) {
+                estadoGeneral = 'sin_registro';
+            } else {
+                estadoGeneral = 'parcial';
+            }
+
+            return {
+                estado: estadoGeneral,
+                total: ordenes.length,
+                completas: ordenesCompletas,
+                parciales: ordenesParciales,
+                sinRegistro: ordenesSinRegistro
+            };
+
+        } catch (error) {
+            console.error('Error verificando estado de tienda:', error);
+            return { estado: 'sin_registro', total: 0, completas: 0, parciales: 0, sinRegistro: 0 };
+        }
+    }
+
+    // Función para verificar estado de una orden individual
+    async function verificarEstadoOrden(externorderkey) {
+        try {
+            const response = await fetch('api/verificar_estado_pallets.php?externorderkey=' + encodeURIComponent(externorderkey));
+            const data = await response.json();
+            
+            if (data.error || !data.exists) {
+                return { estado: 'sin_registro', datos: {} };
+            }
+            
+            return {
+                estado: data.estado || 'sin_registro',
+                datos: {
+                    totalRegistrado: data.totalRegistrado || 0,
+                    totalPallet: data.totalPallet || 0
+                }
+            };
+        } catch (error) {
+            console.error('Error verificando estado:', error);
+            return { 
+                estado: 'sin_registro', 
+                datos: {
+                    totalRegistrado: 0,
+                    totalPallet: 0
+                }
+            };
+        }
+    }
+
+    // Función para crear el HTML de la tarjeta con indicador
+    function crearHTMLTarjetaTienda(tienda, cliente, estadoTienda) {
+        const claseEstado = `store-status-${estadoTienda.estado}`;
+        const claseTextoEstado = `store-status-${estadoTienda.estado}-text`;
+        let textoEstado = '';
+        
+        switch(estadoTienda.estado) {
+            case 'completo':
+                textoEstado = 'COMPLETO';
+                break;
+            case 'parcial':
+                textoEstado = 'PENDIENTE';
+                break;
+            case 'sin_registro':
+                textoEstado = 'SIN REGISTRO';
+                break;
+        }
+
+        return `
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="store-card" onclick="abrirTienda(${JSON.stringify(tienda).replace(/"/g, '&quot;')})">
+                    <div class="store-status-indicator ${claseEstado}" title="${textoEstado}"></div>
+                    <img src="img/3b-logo.png" alt="Tienda ${tienda.numero}">
+                    <h4>Tienda ${tienda.numero}</h4>
+                    <small>${cliente.nombre}</small>
+                    <div class="store-status-text ${claseTextoEstado}">
+                        ${textoEstado}
+                    </div>
+                    ${estadoTienda.total > 0 ? 
+                        `<div style="font-size: 9px; color: #666; margin-top: 2px;">
+                            ${estadoTienda.completas}/${estadoTienda.total} órdenes
+                        </div>` : ''
+                    }
+                </div>
+            </div>
+        `;
     }
 
     // Función para seleccionar tienda desde el menú
