@@ -52,37 +52,47 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $stmt_verificar->execute([$orderkey]);
             $registro_existente = $stmt_verificar->fetch(PDO::FETCH_ASSOC);
             
-            if ($registro_existente) {
-                // Actualizar registro existente
-                if ($tipo_pallet == 'good') {
-                    $sql = "UPDATE $schema.$table SET palletGOD = palletGOD + ?, totalPallet = totalPallet + ? WHERE orderkey = ?";
-                } else {
-                    $sql = "UPDATE $schema.$table SET palletBAD = palletBAD + ?, totalPallet = totalPallet + ? WHERE orderkey = ?";
-                }
-                $stmt = $conn->prepare($sql);
-                $stmt->execute([$cantidad, $cantidad, $orderkey]);
-            } else {
-                // Insertar nuevo registro
-                $palletGOD = ($tipo_pallet == 'good') ? $cantidad : 0;
-                $palletBAD = ($tipo_pallet == 'bad') ? $cantidad : 0;
-                $totalPallet = $cantidad;
-                
-                $sql = "INSERT INTO $schema.$table (orderkey, externorderkey, storerkey, NroTienda, totalPallet, palletGOD, palletBAD, FechaPedido) 
-                        VALUES (?, ?, ?, ?, ?, ?, ?, GETDATE())";
-                $stmt = $conn->prepare($sql);
-                $stmt->execute([
-                    $orderkey,
-                    $externorderkey,
-                    '3B',
-                    $tienda,
-                    $totalPallet,
-                    $palletGOD,
-                    $palletBAD
-                ]);
-            }
+            // Calcular total actual + cantidad a registrar
+            $total_actual = $registro_existente ? $registro_existente['totalPallet'] : 0;
+            $total_nuevo = $total_actual + $cantidad;
             
-            $mensaje = "✅ Pallets registrados exitosamente!";
-            $tipo_mensaje = "success";
+            // Validar que no exceda el total de la orden
+            if ($total_nuevo > $totalPalletsOrden) {
+                $mensaje = "❌ No puede registrar más pallets de los que tiene la orden. Máximo permitido: " . $totalPalletsOrden . " pallets. Actualmente tiene: " . $total_actual . " registrados.";
+                $tipo_mensaje = "warning";
+            } else {
+                if ($registro_existente) {
+                    // Actualizar registro existente
+                    if ($tipo_pallet == 'good') {
+                        $sql = "UPDATE $schema.$table SET palletGOD = palletGOD + ?, totalPallet = totalPallet + ? WHERE orderkey = ?";
+                    } else {
+                        $sql = "UPDATE $schema.$table SET palletBAD = palletBAD + ?, totalPallet = totalPallet + ? WHERE orderkey = ?";
+                    }
+                    $stmt = $conn->prepare($sql);
+                    $stmt->execute([$cantidad, $cantidad, $orderkey]);
+                } else {
+                    // Insertar nuevo registro
+                    $palletGOD = ($tipo_pallet == 'good') ? $cantidad : 0;
+                    $palletBAD = ($tipo_pallet == 'bad') ? $cantidad : 0;
+                    $totalPallet = $cantidad;
+                    
+                    $sql = "INSERT INTO $schema.$table (orderkey, externorderkey, storerkey, NroTienda, totalPallet, palletGOD, palletBAD, FechaPedido) 
+                            VALUES (?, ?, ?, ?, ?, ?, ?, GETDATE())";
+                    $stmt = $conn->prepare($sql);
+                    $stmt->execute([
+                        $orderkey,
+                        $externorderkey,
+                        '3B',
+                        $tienda,
+                        $totalPallet,
+                        $palletGOD,
+                        $palletBAD
+                    ]);
+                }
+                
+                $mensaje = "✅ Pallets registrados exitosamente!";
+                $tipo_mensaje = "success";
+            }
             
         } catch (PDOException $e) {
             $mensaje = "❌ Error al registrar pallets: " . $e->getMessage();
@@ -107,6 +117,9 @@ try {
 } catch (PDOException $e) {
     error_log("Error obteniendo estadísticas: " . $e->getMessage());
 }
+
+// Calcular pallets pendientes
+$pallets_pendientes = max(0, $totalPalletsOrden - $estadisticas['totalPallet']);
 ?>
 
 <!DOCTYPE html>
@@ -190,6 +203,13 @@ try {
         .btn-compact:hover { 
             transform: translateY(-2px); 
             box-shadow: 0 5px 15px rgba(0,0,0,0.2); 
+        }
+
+        .btn-compact:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
         }
 
         .stat-number { 
@@ -363,15 +383,22 @@ try {
                                 <h6 class="text-success mb-3">
                                     <i class="fa fa-check-circle"></i> Pallets Buenos
                                 </h6>
-                                <form method="POST">
+                                <form method="POST" id="formGood">
                                     <input type="hidden" name="tipo_pallet" value="good">
                                     <div class="form-group mb-3">
                                         <label class="font-weight-bold">Cantidad:</label>
                                         <input type="number" class="form-control" name="cantidad" 
-                                               min="1" max="100" value="1" required>
+                                               min="1" max="<?php echo $pallets_pendientes; ?>" 
+                                               value="1" required
+                                               id="cantidadGood">
+                                        <small class="form-text text-muted">
+                                            Máximo permitido: <?php echo $pallets_pendientes; ?> pallets
+                                        </small>
                                     </div>
-                                    <button type="submit" class="btn btn-good btn-compact btn-block">
-                                        <i class="fa fa-save"></i> Registrar Pallets Buenos
+                                    <button type="submit" class="btn btn-good btn-compact btn-block" 
+                                            id="btnGood" <?php echo $pallets_pendientes == 0 ? 'disabled' : ''; ?>>
+                                        <i class="fa fa-save"></i> 
+                                        <?php echo $pallets_pendientes == 0 ? 'Límite Alcanzado' : 'Registrar Pallets Buenos'; ?>
                                     </button>
                                 </form>
                             </div>
@@ -383,15 +410,22 @@ try {
                                 <h6 class="text-danger mb-3">
                                     <i class="fa fa-times-circle"></i> Pallets Malos
                                 </h6>
-                                <form method="POST">
+                                <form method="POST" id="formBad">
                                     <input type="hidden" name="tipo_pallet" value="bad">
                                     <div class="form-group mb-3">
                                         <label class="font-weight-bold">Cantidad:</label>
                                         <input type="number" class="form-control" name="cantidad" 
-                                               min="1" max="100" value="1" required>
+                                               min="1" max="<?php echo $pallets_pendientes; ?>" 
+                                               value="1" required
+                                               id="cantidadBad">
+                                        <small class="form-text text-muted">
+                                            Máximo permitido: <?php echo $pallets_pendientes; ?> pallets
+                                        </small>
                                     </div>
-                                    <button type="submit" class="btn btn-bad btn-compact btn-block">
-                                        <i class="fa fa-save"></i> Registrar Pallets Malos
+                                    <button type="submit" class="btn btn-bad btn-compact btn-block" 
+                                            id="btnBad" <?php echo $pallets_pendientes == 0 ? 'disabled' : ''; ?>>
+                                        <i class="fa fa-save"></i> 
+                                        <?php echo $pallets_pendientes == 0 ? 'Límite Alcanzado' : 'Registrar Pallets Malos'; ?>
                                     </button>
                                 </form>
                             </div>
@@ -404,7 +438,7 @@ try {
                             <i class="fa fa-info-circle"></i> 
                             <strong>Total de la orden:</strong> <?php echo $totalPalletsOrden; ?> pallets | 
                             <strong>Registrados:</strong> <?php echo $estadisticas['totalPallet']; ?> | 
-                            <strong>Pendientes:</strong> <?php echo max(0, $totalPalletsOrden - $estadisticas['totalPallet']); ?>
+                            <strong>Pendientes:</strong> <?php echo $pallets_pendientes; ?>
                         </small>
                     </div>
                 </div>
@@ -444,6 +478,44 @@ try {
             setTimeout(function() {
                 $('.alert').alert('close');
             }, 5000);
+
+            // Validación de cantidad máxima
+            const maxPallets = <?php echo $pallets_pendientes; ?>;
+            const cantidadGood = document.getElementById('cantidadGood');
+            const cantidadBad = document.getElementById('cantidadBad');
+            const btnGood = document.getElementById('btnGood');
+            const btnBad = document.getElementById('btnBad');
+
+            function validarCantidad(input, boton) {
+                if (input && boton) {
+                    input.addEventListener('input', function() {
+                        let value = parseInt(this.value) || 0;
+                        
+                        if (value < 1) {
+                            this.value = 1;
+                        } else if (value > maxPallets) {
+                            this.value = maxPallets;
+                            boton.disabled = true;
+                            setTimeout(() => {
+                                boton.disabled = false;
+                            }, 2000);
+                        }
+                    });
+
+                    // Validar antes de enviar
+                    boton.closest('form').addEventListener('submit', function(e) {
+                        const cantidad = parseInt(input.value) || 0;
+                        if (cantidad > maxPallets) {
+                            e.preventDefault();
+                            alert(`No puede registrar más de ${maxPallets} pallets.`);
+                            return false;
+                        }
+                    });
+                }
+            }
+
+            validarCantidad(cantidadGood, btnGood);
+            validarCantidad(cantidadBad, btnBad);
         });
 
         // Funciones del footer

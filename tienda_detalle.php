@@ -35,7 +35,6 @@ $username = 'Jmmc';
 $password = 'ChaosSoldier01';
 $puerto = 1433;
 $schema = 'externos';
-$table = 'PalletRecibidos';
 
 try {
     $conn = new PDO("sqlsrv:Server=$host,$puerto;Database=$dbname", $username, $password);
@@ -131,7 +130,7 @@ function procesarDatosOrdenes($datos) {
     return array_values($ordenes);
 }
 
-// Función para obtener pallets registrados por orden
+// Función para obtener pallets registrados por orden (RANSA)
 function obtenerPalletsRegistrados($orderkeys, $conn) {
     $palletsRegistrados = [];
     
@@ -158,24 +157,65 @@ function obtenerPalletsRegistrados($orderkeys, $conn) {
     return $palletsRegistrados;
 }
 
+// Función para obtener pallets declarados por orden (CLIENTE)
+function obtenerPalletsDeclarados($orderkeys, $conn) {
+    $palletsDeclarados = [];
+    
+    if (empty($orderkeys)) {
+        return $palletsDeclarados;
+    }
+    
+    try {
+        // Crear placeholders para la consulta IN
+        $placeholders = str_repeat('?,', count($orderkeys) - 1) . '?';
+        
+        $sql = "SELECT orderkey, PalletsDeclarados, Placa FROM externos.PalletsDeclaradosCliente WHERE orderkey IN ($placeholders)";
+        $stmt = $conn->prepare($sql);
+        $stmt->execute($orderkeys);
+        
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $palletsDeclarados[$row['orderkey']] = [
+                'declarados' => $row['PalletsDeclarados'],
+                'placa' => $row['Placa']
+            ];
+        }
+        
+    } catch (PDOException $e) {
+        error_log("Error obteniendo pallets declarados: " . $e->getMessage());
+    }
+    
+    return $palletsDeclarados;
+}
+
 // Obtener y procesar datos
 $datosTienda = obtenerDatosTienda($tiendaSeleccionada);
 $ordenesProcesadas = procesarDatosOrdenes($datosTienda);
 
-// Obtener pallets registrados para cada orden
+// Obtener pallets registrados (RANSA) y declarados (CLIENTE) para cada orden
 $orderkeys = array_column($ordenesProcesadas, 'orderkey');
 $palletsRegistrados = obtenerPalletsRegistrados($orderkeys, $conn);
+$palletsDeclarados = obtenerPalletsDeclarados($orderkeys, $conn);
 
 // Calcular pallets faltantes para cada orden
 foreach ($ordenesProcesadas as &$orden) {
     $orderkey = $orden['orderkey'];
     $totalPallets = $orden['nro_pallets'];
+    
+    // Pallets registrados por RANSA
     $registrados = $palletsRegistrados[$orderkey] ?? 0;
-    $faltantes = max(0, $totalPallets - $registrados);
+    $faltantes_ransa = max(0, $totalPallets - $registrados);
+    
+    // Pallets declarados por CLIENTE
+    $declarados_data = $palletsDeclarados[$orderkey] ?? null;
+    $declarados = $declarados_data ? $declarados_data['declarados'] : 0;
+    $placa = $declarados_data ? $declarados_data['placa'] : '';
     
     $orden['pallets_registrados'] = $registrados;
-    $orden['pallets_faltantes'] = $faltantes;
-    $orden['completado'] = ($faltantes === 0);
+    $orden['pallets_faltantes'] = $faltantes_ransa;
+    $orden['pallets_declarados'] = $declarados;
+    $orden['placa_vehiculo'] = $placa;
+    $orden['completado'] = ($faltantes_ransa === 0);
+    $orden['declarado'] = ($declarados > 0);
 }
 unset($orden); // Romper la referencia
 ?>
@@ -319,6 +359,25 @@ unset($orden); // Romper la referencia
             color: white;
         }
 
+        .badge-declarado {
+            background: #17a2b8;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-placa {
+            background: #6f42c1;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-top: 3px;
+        }
+
         .back-button {
             background: #6c757d;
             color: white;
@@ -351,6 +410,11 @@ unset($orden); // Romper la referencia
         .progress-text {
             font-size: 10px;
             color: #6c757d;
+        }
+
+        .declaracion-info {
+            text-align: center;
+            margin-top: 5px;
         }
 
         /* Responsive */
@@ -459,7 +523,8 @@ unset($orden); // Romper la referencia
                                     <th>Tienda</th>
                                     <th>Orden Externa</th>
                                     <th>Order Key</th>
-                                    <th>Pallets (Total/Registrados/Faltantes)</th>
+                                    <th>Pallets RANSA (Total/Registrados/Faltantes)</th>
+                                    <th>Declaración Cliente</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
@@ -470,9 +535,11 @@ unset($orden); // Romper la referencia
                                             $totalPallets = $orden['nro_pallets'];
                                             $registrados = $orden['pallets_registrados'];
                                             $faltantes = $orden['pallets_faltantes'];
+                                            $declarados = $orden['pallets_declarados'];
+                                            $placa = $orden['placa_vehiculo'];
                                             $porcentaje = $totalPallets > 0 ? round(($registrados / $totalPallets) * 100) : 0;
                                             
-                                            // Determinar color del badge según los pallets faltantes
+                                            // Determinar color del badge según los pallets faltantes (RANSA)
                                             if ($faltantes === 0) {
                                                 $badge_class = 'badge-faltantes-success';
                                                 $badge_icon = 'fa-check';
@@ -527,6 +594,28 @@ unset($orden); // Romper la referencia
                                                 </div>
                                             </td>
                                             <td>
+                                                <?php if ($orden['declarado']): ?>
+                                                    <div class="declaracion-info">
+                                                        <span class="badge-declarado">
+                                                            <i class="fa fa-truck"></i>
+                                                            <?php echo $declarados; ?> Declarados
+                                                        </span>
+                                                        <?php if (!empty($placa)): ?>
+                                                            <div>
+                                                                <span class="badge-placa">
+                                                                    <i class="fa fa-car"></i>
+                                                                    <?php echo htmlspecialchars($placa); ?>
+                                                                </span>
+                                                            </div>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                <?php else: ?>
+                                                    <span class="text-muted" style="font-size: 11px;">
+                                                        <i class="fa fa-clock"></i> Pendiente
+                                                    </span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
                                                 <button class="btn btn-registrar" 
                                                     onclick="window.location.href='registro_pallets.php?orderkey=<?php echo $orden['orderkey']; ?>&externorderkey=<?php echo $orden['externorderkey']; ?>&tienda=<?php echo $tiendaSeleccionada; ?>&total_pallets=<?php echo $orden['nro_pallets']; ?>'">
                                                     <i class="fa fa-clipboard-check"></i> 
@@ -537,7 +626,7 @@ unset($orden); // Romper la referencia
                                     <?php endforeach; ?>
                                 <?php else: ?>
                                     <tr>
-                                        <td colspan="6" class="text-center py-4">
+                                        <td colspan="7" class="text-center py-4">
                                             <div class="alert alert-info">
                                                 <i class="fa fa-info-circle"></i>
                                                 No se encontraron órdenes para esta tienda.
